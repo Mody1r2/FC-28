@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Football 2028 Mobile 3D - Complete Offline</title>
+  <!-- يعمل بدون إنترنت: ضع ملف three.min.js في نفس المجلد -->
+  <script src="three.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02081a;
+      color: #fff;
+      position: fixed;
+      inset: 0;
+      cursor: none;
+    }
+
+    /* الشاشات */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(0, 180, 255, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 15%, rgba(0, 180, 255, 0.35), transparent 45%),
+        linear-gradient(180deg, #030b24 0%, #07194a 62%, #042b1c 100%);
+    }
+    .screen.active { display: flex; }
+
+    /* الخطوط الهندسية */
+    .overlay-shapes { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+    .shape-1 {
+      position: absolute; top: -15%; right: -10%; width: 220px; height: 130%;
+      background: linear-gradient(135deg, rgba(0, 119, 255, 0.25), transparent);
+      transform: skewX(-22deg); border-left: 3px solid #f7ff00;
+    }
+    .shape-2 {
+      position: absolute; bottom: -20%; left: -10%; width: 190px; height: 100%;
+      background: linear-gradient(315deg, rgba(0, 212, 255, 0.22), transparent);
+      transform: skewX(-22deg); border-right: 3px solid #00e1ff;
+    }
+
+    /* 1. شاشة البداية بأسلوب FIFA Mobile */
+    #start-screen {
+      background:
+        linear-gradient(180deg, rgba(2, 8, 26, 0.35) 0%, rgba(2, 8, 26, 0.2) 45%, rgba(2, 8, 26, 0.85) 100%),
+        url('start-bg.jpg') center / cover no-repeat,
+        radial-gradient(circle at 50% 25%, rgba(0, 212, 255, 0.35), transparent 50%),
+        linear-gradient(180deg, #030b24 0%, #06214f 58%, #053521 100%);
+    }
+
+    .fifa-start-layout {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4vh 20px 5vh;
+    }
+
+    .fifa-badge {
+      display: inline-block;
+      padding: 3px 16px;
+      border: 2px solid #00e1ff;
+      border-radius: 6px;
+      background: rgba(2, 12, 35, 0.85);
+      color: #e0f2fe;
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+      box-shadow: 0 0 14px rgba(0, 225, 255, 0.4);
+    }
+
+    .game-title {
+      font-size: clamp(2.2rem, 7vw, 3.6rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      text-shadow: 0 4px 20px rgba(0, 225, 255, 0.8), 0 2px 4px #000;
+    }
+    .game-title span {
+      display: block;
+      color: #f7ff00;
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      text-shadow: 0 4px 24px rgba(247, 255, 0, 0.7), 0 2px 6px #000;
+    }
+
+    .start-bottom-area {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 12px 32px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #f7ff00;
+      background: rgba(2, 16, 48, 0.88);
+      border: 3px solid #f7ff00;
+      border-radius: 12px;
+      box-shadow: 0 0 22px rgba(247, 255, 0, 0.45), inset 0 0 14px rgba(0, 225, 255, 0.25);
+      animation: pulse 1.7s infinite;
+      letter-spacing: 0.5px;
+    }
+    .start-btn:active { background: #f7ff00; color: #02081a; transform: scale(0.96); }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 16px rgba(247, 255, 0, 0.45); transform: scale(1); }
+      50% { box-shadow: 0 0 32px rgba(0, 225, 255, 0.8); transform: scale(1.03); }
+    }
+
+    .loading-wrap { display: none; width: 100%; text-align: center; }
+    .loading-wrap.show { display: block; }
+    .loading-label { font-size: 0.85rem; font-weight: 800; color: #00e1ff; margin-bottom: 6px; text-shadow: 0 1px 4px #000; }
+    .loading-track { width: 100%; height: 10px; border-radius: 99px; background: rgba(2, 12, 35, 0.9); border: 1.5px solid #00e1ff; overflow: hidden; }
+    .loading-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00e1ff, #f7ff00); transition: width 0.08s linear; }
+    .start-hint { font-size: 0.78rem; font-weight: 700; color: #e2e8f0; text-shadow: 0 1px 4px #000; }
+
+    .ui-box {
+      position: relative;
+      z-index: 3;
+      width: 96%;
+      max-width: 900px;
+      max-height: 92vh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      text-align: center;
+      padding: 6px;
+    }
+
+    .screen-title { font-size: 1.45rem; font-weight: 900; color: #f7ff00; margin-bottom: 10px; }
+    .team-warning { min-height: 24px; margin-bottom: 8px; color: #fde047; font-size: 0.88rem; font-weight: 700; }
+    .btn {
+      padding: 10px 26px; font-size: 1.05rem; font-weight: 900; color: #f7ff00;
+      background: rgba(2, 16, 48, 0.92); border: 2px solid #00e1ff; border-radius: 11px; margin: 4px;
+    }
+    .btn:active { background: #00e1ff; color: #02081a; transform: scale(0.96); }
+    .btn-secondary { border-color: #94a3b8; color: #e2e8f0; font-size: 0.92rem; padding: 8px 18px; }
+
+    /* 2. القائمة الرئيسية */
+    .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .menu-card { padding: 16px 10px; background: rgba(5, 25, 70, 0.9); border: 2px solid #00e1ff; border-radius: 14px; }
+    .menu-card:active { border-color: #f7ff00; transform: scale(0.97); }
+    .menu-card h3 { font-size: 1.05rem; color: #f7ff00; margin-bottom: 4px; }
+    .menu-card p { font-size: 0.78rem; color: #cbd5e1; }
+
+    /* 3. اختيار الفرق */
+    .teams-container { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .team-panel { background: rgba(4, 20, 56, 0.9); border: 2px solid #00e1ff; border-radius: 12px; padding: 10px; }
+    .team-panel h3 { color: #00e1ff; font-size: 0.95rem; margin-bottom: 8px; }
+    .team-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .team-item {
+      padding: 7px 4px; background: rgba(255, 255, 255, 0.08); border: 2px solid transparent;
+      border-radius: 8px; font-weight: 700; font-size: 0.82rem;
+      display: flex; align-items: center; gap: 5px; justify-content: center;
+    }
+    .team-item.selected { border-color: #f7ff00; background: rgba(247, 255, 0, 0.22); color: #f7ff00; }
+    .team-item.disabled { opacity: 0.35; filter: grayscale(0.7); }
+    .kit-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #fff; flex-shrink: 0; }
+    .vs-badge { font-size: 1.4rem; font-weight: 900; color: #f7ff00; }
+
+    /* 4. اختيار الملعب */
+    .stadium-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stadium-card { padding: 10px; background: rgba(4, 20, 56, 0.9); border: 2px solid #00e1ff; border-radius: 12px; }
+    .stadium-card.selected { border-color: #f7ff00; box-shadow: 0 0 18px rgba(247, 255, 0, 0.45); }
+    .stadium-preview { height: 64px; border-radius: 8px; margin-bottom: 6px; }
+    .stadium-card h4 { font-size: 0.88rem; }
+
+    /* 5. شاشة المباراة 3D للهاتف */
+    #match-screen { background: #000; padding: 0; }
+    #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+    .scoreboard {
+      position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; background: rgba(2, 12, 35, 0.9);
+      border: 1.5px solid #00e1ff; border-radius: 9px; overflow: hidden; font-weight: 900; font-size: 0.82rem;
+    }
+    .sb-team { padding: 4px 9px; white-space: nowrap; }
+    .sb-score { padding: 4px 11px; background: #f7ff00; color: #02081a; font-size: 0.95rem; }
+    .sb-time { padding: 4px 8px; color: #00e1ff; font-size: 0.76rem; border-right: 1px solid #00e1ff; }
+    .sb-poss { padding: 4px 8px; color: #fde047; font-size: 0.72rem; border-right: 1px solid rgba(0, 225, 255, 0.45); white-space: nowrap; }
+
+    .hud-top-actions {
+      position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+      z-index: 20; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; max-width: 62vw;
+    }
+    .hud-mini-btn {
+      padding: 4px 9px; font-size: 0.73rem; font-weight: 800; border-radius: 8px;
+      border: 1.5px solid #00e1ff; background: rgba(2, 16, 48, 0.85); color: #fff; white-space: nowrap;
+    }
+    .hud-mini-btn:active, .hud-mini-btn.active-tactic { background: #f7ff00; color: #02081a; border-color: #f7ff00; }
+    .cam-live-badge {
+      padding: 4px 8px; font-size: 0.7rem; font-weight: 800; border-radius: 8px;
+      background: rgba(2, 16, 48, 0.78); border: 1px solid rgba(247, 255, 0, 0.7);
+      color: #f7ff00; white-space: nowrap;
+    }
+    .gamepad-status {
+      position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 20; padding: 3px 12px; border-radius: 12px; font-size: 0.7rem; font-weight: 700;
+      background: rgba(2, 12, 35, 0.78); border: 1px solid rgba(0, 225, 255, 0.45); color: #cbd5e1;
+      white-space: nowrap; pointer-events: none;
+    }
+
+    .goal-banner {
+      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0);
+      z-index: 30; font-size: 2.6rem; font-weight: 900; color: #f7ff00;
+      text-shadow: 0 0 25px #00e1ff; transition: 0.25s ease; pointer-events: none; white-space: nowrap;
+    }
+    .goal-banner.show { transform: translate(-50%, -50%) scale(1); }
+
+    /* عصا التحكم الافتراضية باللمس (يسار) */
+    .joystick-zone {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: max(20px, env(safe-area-inset-left));
+      width: 138px;
+      height: 138px;
+      z-index: 25;
+      border-radius: 50%;
+      background: rgba(2, 16, 48, 0.45);
+      border: 2px solid rgba(0, 225, 255, 0.65);
+      box-shadow: inset 0 0 16px rgba(0, 225, 255, 0.2);
+    }
+    .joystick-knob {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 58px; height: 58px;
+      margin-left: -29px; margin-top: -29px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f7ff00, #00e1ff);
+      border: 2px solid #fff;
+      box-shadow: 0 0 14px rgba(0, 225, 255, 0.8);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    /* أزرار التمرير والتسديد والتبديل (يمين) */
+    .action-pad {
+      position: absolute;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      right: max(20px, env(safe-area-inset-right));
+      z-index: 25;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .touch-btn {
+      border-radius: 50%;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 2.5px solid #fff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease;
+      line-height: 1.05;
+    }
+    .touch-btn small { font-size: 0.65rem; opacity: 0.92; font-weight: 700; }
+    .touch-btn.pressed { transform: scale(0.9); filter: brightness(1.25); }
+
+    .btn-pass {
+      width: 74px; height: 74px;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7);
+      color: #fff; font-size: 0.9rem;
+    }
+    .btn-shoot {
+      width: 92px; height: 92px;
+      background: radial-gradient(circle at 30% 30%, #facc15, #dc2626);
+      color: #02081a; font-size: 1.1rem;
+    }
+    .btn-switch {
+      position: absolute;
+      top: -66px; right: 78px;
+      width: 58px; height: 58px;
+      background: radial-gradient(circle at 30% 30%, #22c55e, #15803d);
+      border-color: #bbf7d0; color: #fff; font-size: 0.72rem;
+    }
+    .btn-sprint {
+      position: absolute;
+      top: -66px; right: 4px;
+      width: 58px; height: 58px;
+      background: rgba(0, 225, 255, 0.32);
+      border-color: #00e1ff; color: #f7ff00; font-size: 0.74rem;
+    }
+
+    .rotate-notice {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: #02081a;
+      color: #f7ff00;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+    @media (orientation: portrait) {
+      .rotate-notice { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="rotate-notice">
+    📱 أدر هاتفك إلى الوضع الأفقي (Landscape)
+    <span style="color:#00e1ff; font-size:0.95rem; margin-top:8px;">التحكم باللمس أو ذراع PlayStation فقط</span>
+  </div>
+
+  <!-- 1. شاشة البداية بأسلوب FIFA Mobile -->
+  <div id="start-screen" class="screen active">
+    <div class="overlay-shapes"><div class="shape-1"></div><div class="shape-2"></div></div>
+    <div class="fifa-start-layout">
+      <div style="text-align:center;">
+        <div class="fifa-badge">MOBILE 3D • OFFLINE</div>
+        <div class="game-title">FOOTBALL <span>2028</span></div>
+      </div>
+      <div class="start-bottom-area">
+        <button class="start-btn" id="tap-to-play-btn" onclick="beginStartLoading()">اضغط للبدء • TAP TO PLAY</button>
+        <div class="loading-wrap" id="loading-wrap">
+          <div class="loading-label" id="loading-label">جاري تحميل الملعب... 0%</div>
+          <div class="loading-track"><div class="loading-fill" id="loading-fill"></div></div>
+        </div>
+        <div class="start-hint">العب باللمس أو بذراع PlayStation (✕ تمرير • ○ تسديد • L1 تبديل • R1 ركض)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. القائمة الرئيسية -->
+  <div id="menu-screen" class="screen">
+    <div class="overlay-shapes"><div class="shape-1"></div><div class="shape-2"></div></div>
+    <div class="ui-box">
+      <h2 class="screen-title">القائمة الرئيسية — Football 2028</h2>
+      <div class="menu-grid">
+        <div class="menu-card" onclick="goTo('team-screen')">
+          <h3>⚽ مباراة سريعة</h3>
+          <p>7 ميدانيين + حارس لكل فريق</p>
+        </div>
+        <div class="menu-card" onclick="toggleCamMode()">
+          <h3>📷 الكاميرا</h3>
+          <p id="cam-mode-label">تتبع ديناميكي (افتراضي)</p>
+        </div>
+        <div class="menu-card" onclick="toggleGraphicsMode()">
+          <h3>⚡ أداء Redmi Note 7</h3>
+          <p id="gfx-mode-label">متوازن (Redmi Note 7)</p>
+        </div>
+      </div>
+      <button class="btn btn-secondary" onclick="goTo('start-screen')">رجوع</button>
+    </div>
+  </div>
+
+  <!-- 3. اختيار الفرق -->
+  <div id="team-screen" class="screen">
+    <div class="overlay-shapes"><div class="shape-1"></div><div class="shape-2"></div></div>
+    <div class="ui-box">
+      <h2 class="screen-title">اختيار الفرق (7 ميدانيين + حارس)</h2>
+      <div class="team-warning" id="team-warning"></div>
+      <div class="teams-container">
+        <div class="team-panel"><h3>فريقك</h3><div class="team-list" id="home-teams"></div></div>
+        <div class="vs-badge">VS</div>
+        <div class="team-panel"><h3>الخصم</h3><div class="team-list" id="away-teams"></div></div>
+      </div>
+      <div>
+        <button class="btn btn-secondary" onclick="goTo('menu-screen')">رجوع</button>
+        <button class="btn" onclick="goTo('stadium-screen')">التالي: الملعب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. اختيار الملعب -->
+  <div id="stadium-screen" class="screen">
+    <div class="overlay-shapes"><div class="shape-1"></div><div class="shape-2"></div></div>
+    <div class="ui-box">
+      <h2 class="screen-title">اختيار الملعب</h2>
+      <div class="stadium-grid" id="stadium-list"></div>
+      <div>
+        <button class="btn btn-secondary" onclick="goTo('team-screen')">رجوع</button>
+        <button class="btn" onclick="startMatch()">بدء المباراة 3D</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. شاشة المباراة 3D -->
+  <div id="match-screen" class="screen">
+    <canvas id="game-canvas"></canvas>
+
+    <div class="scoreboard">
+      <div class="sb-team" id="sb-home-name">الأرجنتين</div>
+      <div class="sb-score" id="sb-score">0 - 0</div>
+      <div class="sb-team" id="sb-away-name">فرنسا</div>
+      <div class="sb-time" id="sb-time">00:00</div>
+      <div class="sb-poss" id="sb-poss">استحواذ: 50% - 50%</div>
+    </div>
+
+    <div class="hud-top-actions">
+      <button class="hud-mini-btn" onclick="exitMatch()">خروج</button>
+      <button class="hud-mini-btn" onclick="restartMatch()">إعادة</button>
+      <button class="hud-mini-btn" onclick="toggleCamMode()">📷 كاميرا</button>
+      <button class="hud-mini-btn active-tactic" id="btn-tactic" onclick="cycleTactic()">تكتيك: متوازن</button>
+      <span class="cam-live-badge" id="cam-live-label">تتبع ديناميكي (افتراضي)</span>
+    </div>
+
+    <div class="goal-banner" id="goal-banner">هدف! GOAL!</div>
+    <div class="gamepad-status" id="gamepad-status">اللمس نشط • PS: ✕ تمرير | ○ تسديد | L1 تبديل | R1 ركض</div>
+
+    <div class="joystick-zone" id="joystick-zone">
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+
+    <div class="action-pad">
+      <button class="touch-btn btn-switch" id="btn-switch">تبديل<small>L1</small></button>
+      <button class="touch-btn btn-sprint" id="btn-sprint">ركض<small>R1</small></button>
+      <button class="touch-btn btn-pass" id="btn-pass">تمرير<small>✕</small></button>
+      <button class="touch-btn btn-shoot" id="btn-shoot">تسديد<small>○</small></button>
+    </div>
+  </div>
+
+  <script>
+    // fallback تلقائي لو لم يكن three.min.js موجوداً في المجلد، لضمان عدم تعطل الصفحة
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof THREE === 'undefined') {
+        const notice = document.createElement('div');
+        notice.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#02081a;color:#f7ff00;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;font-weight:900;';
+        notice.innerHTML = '⚠️ ملف three.min.js غير موجود في المجلد<br><span style="color:#00e1ff;font-size:0.95rem;margin-top:8px;">ضع ملف three.min.js بجانب index.html لتشغيل 3D بدون إنترنت</span>';
+        document.body.appendChild(notice);
+      }
+    });
+
+    // منع الماوس نهائياً والسماح باللمس وذراع PlayStation فقط
+    let lastPointerType = 'touch';
+
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'mousemove'].forEach((evtName) => {
+      window.addEventListener(evtName, (e) => {
+        if (e.pointerType) lastPointerType = e.pointerType;
+        const isMouse = e.pointerType === 'mouse' || evtName.startsWith('mouse');
+        if (isMouse) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    });
+
+    window.addEventListener('click', (e) => {
+      if (lastPointerType === 'mouse' && e.detail > 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // شريط تحميل شاشة البداية
+    let isStartLoading = false;
+    function beginStartLoading() {
+      if (isStartLoading) return;
+      isStartLoading = true;
+      const btn = document.getElementById('tap-to-play-btn');
+      const wrap = document.getElementById('loading-wrap');
+      const fill = document.getElementById('loading-fill');
+      const label = document.getElementById('loading-label');
+      btn.style.display = 'none';
+      wrap.classList.add('show');
+
+      let progress = 0;
+      const steps = ['جاري تجهيز الفرق...', 'تحميل مجسمات اللاعبين...', 'جاهز للانطلاق!'];
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 14) + 8;
+        if (progress >= 100) {
+          progress = 100;
+          fill.style.width = '100%';
+          label.textContent = steps[2] + ' 100%';
+          clearInterval(interval);
+          setTimeout(() => {
+            goTo('menu-screen');
+            isStartLoading = false;
+            btn.style.display = '';
+            wrap.classList.remove('show');
+            fill.style.width = '0%';
+          }, 260);
+        } else {
+          fill.style.width = progress + '%';
+          label.textContent = (progress < 50 ? steps[0] : steps[1]) + ` ${progress}%`;
+        }
+      }, 90);
+    }
+
+    // ================= إعدادات الهاتف والفرق (قميص + شورت + جوارب) =================
+    const teams = [
+      { name: 'الأرجنتين', color: 0x38bdf8, shorts: 0x0f172a, socks: 0xf8fafc, hex: '#38bdf8' },
+      { name: 'البرازيل', color: 0xfacc15, shorts: 0x1d4ed8, socks: 0xf8fafc, hex: '#facc15' },
+      { name: 'فرنسا', color: 0x1d4ed8, shorts: 0xf8fafc, socks: 0xdc2626, hex: '#1d4ed8' },
+      { name: 'ريال مدريد', color: 0xf8fafc, shorts: 0xe2e8f0, socks: 0xf8fafc, hex: '#ffffff' },
+      { name: 'برشلونة', color: 0xa50044, shorts: 0x004d98, socks: 0xa50044, hex: '#a50044' },
+      { name: 'المغرب', color: 0xc1272d, shorts: 0x006233, socks: 0xc1272d, hex: '#c1272d' }
+    ];
+
+    const stadiums = [
+      { id: 'night', name: 'أضواء الليل', sky: 0x050b1a, grass: 0x156e38, stripe: 0x125d30, light: 0xe0f2fe, bg: 'linear-gradient(#050b1a, #156e38)' },
+      { id: 'day', name: 'نهاري صافٍ', sky: 0x38bdf8, grass: 0x1ea84f, stripe: 0x179244, light: 0xfffbeb, bg: 'linear-gradient(#38bdf8, #1ea84f)' },
+      { id: 'sunset', name: 'غروب الملعب', sky: 0x431407, grass: 0x15803d, stripe: 0x116b33, light: 0xfdba74, bg: 'linear-gradient(#c2410c, #15803d)' }
+    ];
+
+    const CAM_LABELS = ['تتبع ديناميكي (افتراضي)', 'زاوية Broadcast واسعة', 'كاميرا قريبة للكرة'];
+    const TACTICS = [
+      { id: 'balanced', label: 'تكتيك: متوازن', biasZ: 0, press: 1.0 },
+      { id: 'attack', label: 'تكتيك: هجوم شامل', biasZ: -6.5, press: 1.25 },
+      { id: 'defense', label: 'تكتيك: تكتل دفاعي', biasZ: 6.5, press: 0.85 }
+    ];
+
+    let selectedHome = teams[0];
+    let selectedAway = teams[2];
+    let selectedStadium = stadiums[0];
+    let camMode = 0;
+    let tacticIdx = 0;
+    let lowGfx = false;
+    let warningTimeout = null;
+
+    function goTo(id) {
+      if (id === 'stadium-screen' && selectedHome.name === selectedAway.name) {
+        showTeamWarning('لا يمكن اختيار نفس الفريق للطرفين!');
+        return;
+      }
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function showTeamWarning(msg) {
+      const el = document.getElementById('team-warning');
+      el.textContent = msg;
+      clearTimeout(warningTimeout);
+      warningTimeout = setTimeout(() => { el.textContent = ''; }, 2400);
+    }
+
+    function syncCameraLabels() {
+      const text = CAM_LABELS[camMode];
+      document.getElementById('cam-mode-label').textContent = text;
+      document.getElementById('cam-live-label').textContent = text;
+    }
+
+    function toggleCamMode() {
+      camMode = (camMode + 1) % CAM_LABELS.length;
+      syncCameraLabels();
+    }
+
+    function cycleTactic() {
+      tacticIdx = (tacticIdx + 1) % TACTICS.length;
+      const t = TACTICS[tacticIdx];
+      const btn = document.getElementById('btn-tactic');
+      btn.textContent = t.label;
+      btn.classList.toggle('active-tactic', t.id !== 'balanced');
+    }
+
+    function toggleGraphicsMode() {
+      lowGfx = !lowGfx;
+      document.getElementById('gfx-mode-label').textContent = lowGfx ? 'توفير قصوى (بطارية + حرارة)' : 'متوازن (Redmi Note 7)';
+      if (renderer) {
+        const dpr = lowGfx ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.15);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+    }
+
+    function renderSelectors() {
+      const homeDiv = document.getElementById('home-teams');
+      const awayDiv = document.getElementById('away-teams');
+      homeDiv.innerHTML = ''; awayDiv.innerHTML = '';
+
+      teams.forEach(t => {
+        const isSameAsAway = selectedAway.name === t.name;
+        const hItem = document.createElement('div');
+        hItem.className = 'team-item' + (selectedHome.name === t.name ? ' selected' : '') + (isSameAsAway ? ' disabled' : '');
+        hItem.innerHTML = `<span class="kit-dot" style="background:${t.hex}"></span>${t.name}`;
+        hItem.onclick = () => {
+          if (selectedAway.name === t.name) { showTeamWarning('هذا الفريق مختار للخصم بالفعل!'); return; }
+          selectedHome = t; renderSelectors();
+        };
+        homeDiv.appendChild(hItem);
+
+        const isSameAsHome = selectedHome.name === t.name;
+        const aItem = document.createElement('div');
+        aItem.className = 'team-item' + (selectedAway.name === t.name ? ' selected' : '') + (isSameAsHome ? ' disabled' : '');
+        aItem.innerHTML = `<span class="kit-dot" style="background:${t.hex}"></span>${t.name}`;
+        aItem.onclick = () => {
+          if (selectedHome.name === t.name) { showTeamWarning('هذا الفريق مختار لفريقك بالفعل!'); return; }
+          selectedAway = t; renderSelectors();
+        };
+        awayDiv.appendChild(aItem);
+      });
+
+      const stadDiv = document.getElementById('stadium-list');
+      stadDiv.innerHTML = '';
+      stadiums.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'stadium-card' + (selectedStadium.id === s.id ? ' selected' : '');
+        card.innerHTML = `<div class="stadium-preview" style="background:${s.bg}"></div><h4>${s.name}</h4>`;
+        card.onclick = () => { selectedStadium = s; renderSelectors(); };
+        stadDiv.appendChild(card);
+      });
+    }
+    renderSelectors();
+    syncCameraLabels();
+
+    // ================= عصا التحكم باللمس + ذراع PlayStation =================
+    const joyVec = { x: 0, y: 0 };
+    const padVec = { x: 0, y: 0 };
+    const smoothMoveVec = { x: 0, y: 0 };
+    let joyTouchId = null;
+    let isTouchSprinting = false;
+    let isPadSprinting = false;
+    let prevPadCross = false, prevPadCircle = false, prevPadL1 = false;
+    let activeGamepadIndex = null;
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    const JOY_RADIUS = 46;
+
+    function handleJoystickTouchStart(e) {
+      e.preventDefault();
+      if (joyTouchId !== null) return;
+      const touch = e.changedTouches[0];
+      joyTouchId = touch.identifier;
+      updateJoystick(touch);
+    }
+
+    function handleJoystickTouchMove(e) {
+      e.preventDefault();
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === joyTouchId) { updateJoystick(touch); break; }
+      }
+    }
+
+    function resetJoystick(e) {
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === joyTouchId) {
+          joyTouchId = null; joyVec.x = 0; joyVec.y = 0;
+          joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
+          break;
+        }
+      }
+    }
+
+    joyZone.addEventListener('touchstart', handleJoystickTouchStart, { passive: false });
+    joyZone.addEventListener('touchmove', handleJoystickTouchMove, { passive: false });
+    joyZone.addEventListener('touchend', resetJoystick, { passive: false });
+    joyZone.addEventListener('touchcancel', resetJoystick, { passive: false });
+
+    function updateJoystick(touch) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = touch.clientX - cx;
+      let dy = touch.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_RADIUS) { dx = (dx / dist) * JOY_RADIUS; dy = (dy / dist) * JOY_RADIUS; }
+      joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      const normX = dx / JOY_RADIUS;
+      const normY = dy / JOY_RADIUS;
+      joyVec.x = Math.abs(normX) > 0.08 ? normX : 0;
+      joyVec.y = Math.abs(normY) > 0.08 ? normY : 0;
+    }
+
+    const btnPass = document.getElementById('btn-pass');
+    const btnShoot = document.getElementById('btn-shoot');
+    const btnSprint = document.getElementById('btn-sprint');
+    const btnSwitch = document.getElementById('btn-switch');
+
+    function bindTouchButton(el, onDown, onUp) {
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); el.classList.add('pressed'); onDown(); }, { passive: false });
+      const endFn = (e) => { e.preventDefault(); el.classList.remove('pressed'); if (onUp) onUp(); };
+      el.addEventListener('touchend', endFn, { passive: false });
+      el.addEventListener('touchcancel', endFn, { passive: false });
+    }
+
+    bindTouchButton(btnPass, () => triggerPass());
+    bindTouchButton(btnShoot, () => triggerShoot());
+    bindTouchButton(btnSwitch, () => switchActivePlayerManual());
+    bindTouchButton(btnSprint, () => { isTouchSprinting = true; }, () => { isTouchSprinting = false; });
+
+    const gamepadStatusEl = document.getElementById('gamepad-status');
+    window.addEventListener('gamepadconnected', (e) => {
+      activeGamepadIndex = e.gamepad.index;
+      gamepadStatusEl.textContent = 'ذراع PlayStation متصل • ✕ تمرير | ○ تسديد | L1 تبديل | R1 ركض';
+    });
+    window.addEventListener('gamepaddisconnected', (e) => {
+      if (activeGamepadIndex === e.gamepad.index) {
+        activeGamepadIndex = null;
+        gamepadStatusEl.textContent = 'اللمس نشط • PS: ✕ تمرير | ○ تسديد | L1 تبديل | R1 ركض';
+      }
+    });
+
+    function pollPlayStationPad() {
+      padVec.x = 0; padVec.y = 0; isPadSprinting = false;
+      if (!navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      const gp = (activeGamepadIndex !== null && pads[activeGamepadIndex])
+        ? pads[activeGamepadIndex]
+        : Array.from(pads).find(Boolean);
+
+      if (!gp) { prevPadCross = false; prevPadCircle = false; prevPadL1 = false; return; }
+
+      const deadzone = 0.16;
+      let ax = Math.abs(gp.axes[0] || 0) > deadzone ? gp.axes[0] : 0;
+      let ay = Math.abs(gp.axes[1] || 0) > deadzone ? gp.axes[1] : 0;
+      if (gp.buttons[14]?.pressed) ax = -1;
+      if (gp.buttons[15]?.pressed) ax = 1;
+      if (gp.buttons[12]?.pressed) ay = -1;
+      if (gp.buttons[13]?.pressed) ay = 1;
+
+      const mag = Math.hypot(ax, ay);
+      if (mag > 1) { ax /= mag; ay /= mag; }
+      padVec.x = ax; padVec.y = ay;
+
+      const crossPressed = Boolean(gp.buttons[0]?.pressed);
+      const circlePressed = Boolean(gp.buttons[1]?.pressed);
+      const l1Pressed = Boolean(gp.buttons[4]?.pressed);
+      isPadSprinting = Boolean(gp.buttons[5]?.pressed);
+
+      if (crossPressed && !prevPadCross) { btnPass.classList.add('pressed'); triggerPass(); }
+      else if (!crossPressed && prevPadCross) btnPass.classList.remove('pressed');
+
+      if (circlePressed && !prevPadCircle) { btnShoot.classList.add('pressed'); triggerShoot(); }
+      else if (!circlePressed && prevPadCircle) btnShoot.classList.remove('pressed');
+
+      if (l1Pressed && !prevPadL1) { btnSwitch.classList.add('pressed'); switchActivePlayerManual(); }
+      else if (!l1Pressed && prevPadL1) btnSwitch.classList.remove('pressed');
+
+      btnSprint.classList.toggle('pressed', isTouchSprinting || isPadSprinting);
+      prevPadCross = crossPressed; prevPadCircle = circlePressed; prevPadL1 = l1Pressed;
+    }
+
+    // ================= محرك المباراة 3D بمجسمات لاعبين بأسلوب FIFA Mobile =================
+    let scene, camera, renderer, animId, timerInterval, goalTimeout;
+    let homePlayers = [], awayPlayers = [], homeGK, awayGK, ball;
+    let sharedGeometries = [], sharedMaterials = [];
+    let activePlayerIdx = 0;
+    let ballVel = new THREE.Vector3();
+    let ownerTeam = null, ownerPlayer = null;
+    let possessionCooldown = 0;
+    let homePossFrames = 0, awayPossFrames = 0;
+    let homeScore = 0, awayScore = 0, seconds = 0, isGoalPause = false;
+    let lastFrameTime = 0, animClock = 0;
+
+    const homeFormation = [
+      { x: 0, z: 6, role: 'ST' },
+      { x: -7, z: 9, role: 'LW' },
+      { x: 7, z: 9, role: 'RW' },
+      { x: -4, z: 14, role: 'CM' },
+      { x: 4, z: 14, role: 'CM' },
+      { x: -8, z: 19, role: 'LB' },
+      { x: 8, z: 19, role: 'RB' }
+    ];
+
+    const awayFormation = [
+      { x: 0, z: -6, role: 'ST' },
+      { x: -7, z: -9, role: 'LW' },
+      { x: 7, z: -9, role: 'RW' },
+      { x: -4, z: -14, role: 'CM' },
+      { x: 4, z: -14, role: 'CM' },
+      { x: -8, z: -19, role: 'LB' },
+      { x: 8, z: -19, role: 'RB' }
+    ];
+
+    function disposeMatchResources() {
+      cancelAnimationFrame(animId); animId = null;
+      clearInterval(timerInterval); timerInterval = null;
+      clearTimeout(goalTimeout); goalTimeout = null;
+
+      if (scene) {
+        const disposed = new Set();
+        scene.traverse((obj) => {
+          if (obj.geometry && !disposed.has(obj.geometry)) { obj.geometry.dispose(); disposed.add(obj.geometry); }
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { if (m && !disposed.has(m)) { m.dispose(); disposed.add(m); } });
+          }
+        });
+        scene.clear(); scene = null;
+      }
+
+      sharedGeometries.forEach(g => g.dispose());
+      sharedMaterials.forEach(m => m.dispose());
+      sharedGeometries = []; sharedMaterials = [];
+
+      if (renderer) {
+        renderer.dispose();
+        if (renderer.renderLists) renderer.renderLists.dispose();
+        renderer = null;
+      }
+
+      homePlayers = []; awayPlayers = []; homeGK = null; awayGK = null; ball = null; camera = null;
+      ownerTeam = null; ownerPlayer = null;
+    }
+
+    function startMatch() {
+      if (typeof THREE === 'undefined') return;
+      if (selectedHome.name === selectedAway.name) {
+        goTo('team-screen'); showTeamWarning('لا يمكن اختيار نفس الفريق للطرفين!'); return;
+      }
+      disposeMatchResources();
+      goTo('match-screen');
+      syncCameraLabels();
+      tacticIdx = 0;
+      const tBtn = document.getElementById('btn-tactic');
+      tBtn.textContent = TACTICS[0].label; tBtn.classList.remove('active-tactic');
+
+      homeScore = 0; awayScore = 0; seconds = 0; isGoalPause = false;
+      homePossFrames = 0; awayPossFrames = 0; possessionCooldown = 0;
+      activePlayerIdx = 0; smoothMoveVec.x = 0; smoothMoveVec.y = 0;
+      document.getElementById('sb-home-name').textContent = selectedHome.name;
+      document.getElementById('sb-away-name').textContent = selectedAway.name;
+      document.getElementById('sb-time').textContent = '00:00';
+      document.getElementById('sb-poss').textContent = 'استحواذ: 50% - 50%';
+      document.getElementById('goal-banner').classList.remove('show');
+      updateScoreboard();
+
+      init3D();
+      timerInterval = setInterval(() => {
+        if (!isGoalPause) {
+          seconds++;
+          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          document.getElementById('sb-time').textContent = `${m}:${s}`;
+          const total = Math.max(1, homePossFrames + awayPossFrames);
+          const hPct = Math.round((homePossFrames / total) * 100);
+          document.getElementById('sb-poss').textContent = `استحواذ: ${hPct}% - ${100 - hPct}%`;
+        }
+      }, 1000);
+    }
+
+    function restartMatch() { startMatch(); }
+
+    function init3D() {
+      const canvas = document.getElementById('game-canvas');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(selectedStadium.sky);
+      scene.fog = new THREE.Fog(selectedStadium.sky, 45, 95);
+
+      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 140);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+      const dpr = lowGfx ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.15);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+      scene.add(new THREE.HemisphereLight(selectedStadium.light, 0x0b3b1e, 1.0));
+      const dirLight = new THREE.DirectionalLight(selectedStadium.light, 0.75);
+      dirLight.position.set(16, 32, 18);
+      scene.add(dirLight);
+
+      const field = new THREE.Mesh(
+        new THREE.PlaneGeometry(32, 48),
+        new THREE.MeshLambertMaterial({ color: selectedStadium.grass })
+      );
+      field.rotation.x = -Math.PI / 2;
+      scene.add(field);
+
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const midLine = new THREE.Mesh(new THREE.PlaneGeometry(32, 0.3), lineMat);
+      midLine.rotation.x = -Math.PI / 2; midLine.position.y = 0.03; scene.add(midLine);
+
+      const circle = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.5, 24), lineMat);
+      circle.rotation.x = -Math.PI / 2; circle.position.y = 0.03; scene.add(circle);
+
+      const postMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      function createGoal(zPos) {
+        const g = new THREE.Group();
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(8, 0.24, 0.24), postMat); bar.position.set(0, 2.5, zPos);
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.5, 0.24), postMat); l.position.set(-4, 1.25, zPos);
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.5, 0.24), postMat); r.position.set(4, 1.25, zPos);
+        g.add(bar, l, r); scene.add(g);
+      }
+      createGoal(-23); createGoal(23);
+
+      const torsoGeo = new THREE.BoxGeometry(0.76, 0.78, 0.42);
+      const shortsGeo = new THREE.BoxGeometry(0.72, 0.34, 0.39);
+      const limbGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.62, 6);
+      const sleeveGeo = new THREE.CylinderGeometry(0.12, 0.11, 0.26, 6);
+      const bootGeo = new THREE.BoxGeometry(0.22, 0.12, 0.34);
+      const headGeo = new THREE.SphereGeometry(0.28, 10, 10);
+      const hairGeo = new THREE.SphereGeometry(0.295, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56);
+      const shadowGeo = new THREE.CircleGeometry(0.58, 14);
+      const ringGeo = new THREE.RingGeometry(0.72, 0.96, 20);
+      const arrowGeo = new THREE.ConeGeometry(0.22, 0.42, 4);
+
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+      const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e1612 });
+      const bootMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 });
+      const indicatorMat = new THREE.MeshBasicMaterial({ color: 0xf7ff00, side: THREE.DoubleSide });
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x00e1ff });
+
+      sharedGeometries.push(torsoGeo, shortsGeo, limbGeo, sleeveGeo, bootGeo, headGeo, hairGeo, shadowGeo, ringGeo, arrowGeo);
+      sharedMaterials.push(skinMat, hairMat, bootMat, shadowMat, indicatorMat, arrowMat);
+
+      function createFIFAMobilePlayer(kit, x, z, team, isGK = false, phase = 0) {
+        const group = new THREE.Group();
+        const jerseyMat = new THREE.MeshLambertMaterial({ color: isGK ? 0x10b981 : kit.color });
+        const shortsMat = new THREE.MeshLambertMaterial({ color: isGK ? 0x064e3b : kit.shorts });
+        const sockMat = new THREE.MeshLambertMaterial({ color: isGK ? 0x059669 : kit.socks });
+
+        const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+        shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; group.add(shadow);
+
+        const indicator = new THREE.Mesh(ringGeo, indicatorMat);
+        indicator.rotation.x = -Math.PI / 2; indicator.position.y = 0.05; indicator.visible = false; group.add(indicator);
+
+        const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+        arrow.rotation.x = Math.PI; arrow.position.y = 2.68; arrow.visible = false; group.add(arrow);
+
+        const rig = new THREE.Group(); group.add(rig);
+
+        const torso = new THREE.Mesh(torsoGeo, jerseyMat); torso.position.y = 1.38; rig.add(torso);
+        const shorts = new THREE.Mesh(shortsGeo, shortsMat); shorts.position.y = 0.88; rig.add(shorts);
+        const head = new THREE.Mesh(headGeo, skinMat); head.position.y = 2.02; rig.add(head);
+        const hair = new THREE.Mesh(hairGeo, hairMat); hair.position.set(0, 2.05, 0.02); rig.add(hair);
+
+        const leftArm = new THREE.Group(); leftArm.position.set(-0.48, 1.66, 0);
+        const lSleeve = new THREE.Mesh(sleeveGeo, jerseyMat); lSleeve.position.y = -0.1;
+        const lFore = new THREE.Mesh(limbGeo, skinMat); lFore.position.y = -0.34;
+        leftArm.add(lSleeve, lFore); rig.add(leftArm);
+
+        const rightArm = new THREE.Group(); rightArm.position.set(0.48, 1.66, 0);
+        const rSleeve = new THREE.Mesh(sleeveGeo, jerseyMat); rSleeve.position.y = -0.1;
+        const rFore = new THREE.Mesh(limbGeo, skinMat); rFore.position.y = -0.34;
+        rightArm.add(rSleeve, rFore); rig.add(rightArm);
+
+        const leftLeg = new THREE.Group(); leftLeg.position.set(-0.2, 0.78, 0);
+        const lSock = new THREE.Mesh(limbGeo, sockMat); lSock.position.y = -0.35;
+        const lBoot = new THREE.Mesh(bootGeo, bootMat); lBoot.position.set(0, -0.68, -0.06);
+        leftLeg.add(lSock, lBoot); rig.add(leftLeg);
+
+        const rightLeg = new THREE.Group(); rightLeg.position.set(0.2, 0.78, 0);
+        const rSock = new THREE.Mesh(limbGeo, sockMat); rSock.position.y = -0.35;
+        const rBoot = new THREE.Mesh(bootGeo, bootMat); rBoot.position.set(0, -0.68, -0.06);
+        rightLeg.add(rSock, rBoot); rig.add(rightLeg);
+
+        group.userData = {
+          homeX: x, homeZ: z, prevX: x, prevZ: z,
+          indicator, arrow, rig, leftArm, rightArm, leftLeg, rightLeg,
+          team, isGK, phase
+        };
+        group.position.set(x, 0, z); scene.add(group);
+        return group;
+      }
+
+      homePlayers = homeFormation.map((p, i) => createFIFAMobilePlayer(selectedHome, p.x, p.z, 'home', false, i * 0.9));
+      awayPlayers = awayFormation.map((p, i) => createFIFAMobilePlayer(selectedAway, p.x, p.z, 'away', false, i * 0.9 + 1.5));
+      homeGK = createFIFAMobilePlayer(selectedHome, 0, 21.5, 'home', true, 0.2);
+      awayGK = createFIFAMobilePlayer(selectedAway, 0, -21.5, 'away', true, 1.2);
+
+      ball = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      ball.position.set(0, 0.42, 0); scene.add(ball);
+      ballVel.set(0, 0, 0);
+      updateActiveIndicator();
+
+      lastFrameTime = performance.now();
+      animId = requestAnimationFrame(animate);
+    }
+
+    function updatePlayerAnimation(p, dt) {
+      const ud = p.userData;
+      const dx = p.position.x - ud.prevX;
+      const dz = p.position.z - ud.prevZ;
+      const moveSpeed = Math.hypot(dx, dz) / Math.max(0.001, dt);
+      ud.prevX = p.position.x; ud.prevZ = p.position.z;
+
+      if (moveSpeed > 0.35) ud.rig.rotation.y = Math.atan2(dx, dz);
+
+      const swingAmt = Math.min(1, moveSpeed / 9.5) * 0.72;
+      const cycle = Math.sin(animClock * 11 + ud.phase) * swingAmt;
+      ud.leftLeg.rotation.x = cycle; ud.rightLeg.rotation.x = -cycle;
+      ud.leftArm.rotation.x = -cycle * 0.8; ud.rightArm.rotation.x = cycle * 0.8;
+    }
+
+    function resetPositions() {
+      homePlayers.forEach(p => { p.position.set(p.userData.homeX, 0, p.userData.homeZ); p.userData.prevX = p.userData.homeX; p.userData.prevZ = p.userData.homeZ; });
+      awayPlayers.forEach(p => { p.position.set(p.userData.homeX, 0, p.userData.homeZ); p.userData.prevX = p.userData.homeX; p.userData.prevZ = p.userData.homeZ; });
+      homeGK.position.set(0, 0, 21.5); awayGK.position.set(0, 0, -21.5);
+      ball.position.set(0, 0.42, 0); ballVel.set(0, 0, 0);
+      ownerTeam = null; ownerPlayer = null; activePlayerIdx = 0;
+      updateActiveIndicator();
+    }
+
+    function updateActiveIndicator() {
+      homePlayers.forEach((p, idx) => {
+        const isAct = (idx === activePlayerIdx);
+        p.userData.indicator.visible = isAct; p.userData.arrow.visible = isAct;
+      });
+    }
+
+    function switchActivePlayerManual() {
+      if (!homePlayers.length) return;
+      if (ownerTeam === 'home' && ownerPlayer) {
+        const ownerIdx = homePlayers.indexOf(ownerPlayer);
+        if (ownerIdx !== -1) { activePlayerIdx = ownerIdx; updateActiveIndicator(); return; }
+      }
+      const ranked = homePlayers.map((p, idx) => ({ idx, dist: p.position.distanceTo(ball.position) })).sort((a, b) => a.dist - b.dist);
+      activePlayerIdx = (ranked.find(item => item.idx !== activePlayerIdx) || ranked[0]).idx;
+      updateActiveIndicator();
+    }
+
+    function getActivePlayer() { return homePlayers[activePlayerIdx] || homePlayers[0]; }
+
+    function getRawMoveInput() {
+      const ix = Math.abs(padVec.x) > Math.abs(joyVec.x) ? padVec.x : joyVec.x;
+      const iy = Math.abs(padVec.y) > Math.abs(joyVec.y) ? padVec.y : joyVec.y;
+      const mag = Math.hypot(ix, iy);
+      return mag > 1 ? { x: ix / mag, y: iy / mag } : { x: ix, y: iy };
+    }
+
+    function triggerPass() {
+      if (isGoalPause || !ball) return;
+      const current = (ownerTeam === 'home' && ownerPlayer) ? ownerPlayer : getActivePlayer();
+      if (current.position.distanceTo(ball.position) > 2.4) return;
+
+      const input = smoothMoveVec;
+      const hasInputDir = Math.hypot(input.x, input.y) > 0.2;
+      const aimDir = hasInputDir ? new THREE.Vector3(input.x, 0, input.y).normalize() : new THREE.Vector3(0, 0, -1);
+
+      let target = null, bestScore = -Infinity;
+      homePlayers.forEach((p) => {
+        if (p === current) return;
+        const toMate = new THREE.Vector3().subVectors(p.position, current.position);
+        const dist = toMate.length();
+        if (dist < 2.2 || dist > 26) return;
+        const score = toMate.clone().normalize().dot(aimDir) * 2.2 + (current.position.z - p.position.z) * 0.05 - dist * 0.03;
+        if (score > bestScore) { bestScore = score; target = p; }
+      });
+
+      const passDir = target ? new THREE.Vector3().subVectors(target.position, ball.position).normalize() : aimDir;
+      const dist = target ? target.position.distanceTo(current.position) : 10;
+      const passSpeed = Math.min(25, Math.max(15, dist * 1.35));
+
+      ownerTeam = null; ownerPlayer = null; possessionCooldown = 0.24;
+      ballVel.x = passDir.x * passSpeed; ballVel.z = passDir.z * passSpeed;
+    }
+
+    function triggerShoot() {
+      if (isGoalPause || !ball) return;
+      const current = (ownerTeam === 'home' && ownerPlayer) ? ownerPlayer : getActivePlayer();
+      if (current.position.distanceTo(ball.position) > 2.55) return;
+
+      const input = smoothMoveVec;
+      const aimX = Math.abs(input.x) > 0.18 ? input.x * 3.1 : (Math.random() - 0.5) * 5.2;
+      const goalTarget = new THREE.Vector3(Math.max(-3.3, Math.min(3.3, aimX)), 0.42, -22.95);
+      const toGoal = new THREE.Vector3().subVectors(goalTarget, ball.position);
+      const dist = Math.max(1, toGoal.length());
+      const dir = toGoal.normalize();
+      const power = Math.min(34, Math.max(24, dist * 1.45));
+
+      ownerTeam = null; ownerPlayer = null; possessionCooldown = 0.28;
+      ballVel.x = dir.x * power; ballVel.z = dir.z * power;
+    }
+
+    function updateScoreboard() { document.getElementById('sb-score').textContent = `${homeScore} - ${awayScore}`; }
+
+    function showGoalBanner() {
+      isGoalPause = true;
+      const banner = document.getElementById('goal-banner');
+      banner.classList.add('show');
+      clearTimeout(goalTimeout);
+      goalTimeout = setTimeout(() => {
+        banner.classList.remove('show');
+        if (ball && homePlayers.length) resetPositions();
+        isGoalPause = false;
+      }, 1700);
+    }
+
+    function animate(now) {
+      animId = requestAnimationFrame(animate);
+      if (!scene || !camera || !renderer || !ball) return;
+      if (lowGfx && now - lastFrameTime < 28) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now; animClock += dt;
+
+      pollPlayStationPad();
+
+      const raw = getRawMoveInput();
+      const inputLerp = 1 - Math.exp(-16 * dt);
+      smoothMoveVec.x += (raw.x - smoothMoveVec.x) * inputLerp;
+      smoothMoveVec.y += (raw.y - smoothMoveVec.y) * inputLerp;
+      if (Math.hypot(smoothMoveVec.x, smoothMoveVec.y) < 0.02 && Math.hypot(raw.x, raw.y) === 0) {
+        smoothMoveVec.x = 0; smoothMoveVec.y = 0;
+      }
+
+      if (possessionCooldown > 0) possessionCooldown = Math.max(0, possessionCooldown - dt);
+
+      if (!isGoalPause) {
+        const active = getActivePlayer();
+        const sprinting = isTouchSprinting || isPadSprinting;
+        const tactic = TACTICS[tacticIdx];
+
+        if (ownerTeam === 'home') homePossFrames++;
+        else if (ownerTeam === 'away') awayPossFrames++;
+
+        const speed = sprinting ? 18.2 : 12.2;
+        active.position.x = Math.max(-15, Math.min(15, active.position.x + smoothMoveVec.x * speed * dt));
+        active.position.z = Math.max(-22.5, Math.min(22.5, active.position.z + smoothMoveVec.y * speed * dt));
+        active.userData.arrow.position.y = 2.68 + Math.sin(animClock * 6) * 0.12;
+
+        const mateBlend = 1 - Math.exp(-1.55 * dt);
+        homePlayers.forEach((p, idx) => {
+          if (idx === activePlayerIdx) return;
+          const tx = p.userData.homeX + ball.position.x * 0.25;
+          const tz = Math.max(-19.5, Math.min(20.5, p.userData.homeZ + (ball.position.z - 4) * 0.28 + tactic.biasZ));
+          p.position.x += (tx - p.position.x) * mateBlend; p.position.z += (tz - p.position.z) * mateBlend;
+        });
+
+        let closestAI = 0, minAIDist = Infinity;
+        awayPlayers.forEach((p, idx) => { const d = p.position.distanceTo(ball.position); if (d < minAIDist) { minAIDist = d; closestAI = idx; } });
+
+        const aiBlend = 1 - Math.exp(-1.25 * dt);
+        const aiBiasZ = -tactic.biasZ * 0.55;
+        awayPlayers.forEach((p, idx) => {
+          if (idx === closestAI) {
+            const dir = new THREE.Vector3().subVectors(ball.position, p.position).normalize();
+            p.position.x += dir.x * 8.1 * tactic.press * dt; p.position.z += dir.z * 8.1 * tactic.press * dt;
+          } else {
+            const tx = p.userData.homeX + ball.position.x * 0.25;
+            const tz = Math.max(-20.5, Math.min(19.5, p.userData.homeZ + (ball.position.z + 4) * 0.24 + aiBiasZ));
+            p.position.x += (tx - p.position.x) * aiBlend; p.position.z += (tz - p.position.z) * aiBlend;
+          }
+        });
+
+        homeGK.position.x = Math.max(-3.55, Math.min(3.55, ball.position.x * 0.58));
+        awayGK.position.x = Math.max(-3.55, Math.min(3.55, ball.position.x * 0.58));
+
+        if (possessionCooldown <= 0) {
+          if (!ownerTeam) {
+            if (active.position.distanceTo(ball.position) < 1.32) { ownerTeam = 'home'; ownerPlayer = active; ballVel.set(0, 0, 0); }
+            else {
+              const aiHit = awayPlayers.find(p => p.position.distanceTo(ball.position) < 1.25);
+              if (aiHit) { ownerTeam = 'away'; ownerPlayer = aiHit; ballVel.set(0, 0, 0); }
+            }
+          } else if (ownerTeam === 'home' && ownerPlayer) {
+            const stealers = awayPlayers.filter(p => p.position.distanceTo(ball.position) < 1.05);
+            if (stealers.length > 0 && Math.random() < 0.035) { ownerTeam = 'away'; ownerPlayer = stealers[0]; }
+            else {
+              const moveDir = new THREE.Vector3(smoothMoveVec.x, 0, smoothMoveVec.y);
+              if (moveDir.lengthSq() < 0.04) moveDir.set(0, 0, -1); else moveDir.normalize();
+              ball.position.x = ownerPlayer.position.x + moveDir.x * 0.85; ball.position.z = ownerPlayer.position.z + moveDir.z * 0.85;
+            }
+          } else if (ownerTeam === 'away' && ownerPlayer) {
+            if (active.position.distanceTo(ball.position) < 1.12 && sprinting) {
+              ownerTeam = 'home'; ownerPlayer = active; activePlayerIdx = homePlayers.indexOf(active); updateActiveIndicator();
+            } else {
+              const toGoal = new THREE.Vector3(0, 0, 23).sub(ownerPlayer.position).normalize();
+              ownerPlayer.position.x += toGoal.x * 6.8 * dt; ownerPlayer.position.z += toGoal.z * 6.8 * dt;
+              ball.position.x = ownerPlayer.position.x + toGoal.x * 0.85; ball.position.z = ownerPlayer.position.z + toGoal.z * 0.85;
+              if (ownerPlayer.position.z > 13.5) {
+                const aim = new THREE.Vector3((Math.random() - 0.5) * 5.2, 0.42, 23).sub(ball.position).normalize();
+                ownerTeam = null; ownerPlayer = null; possessionCooldown = 0.35;
+                ballVel.x = aim.x * 26; ballVel.z = aim.z * 26;
+              }
+            }
+          }
+        }
+
+        [homeGK, awayGK].forEach(gk => {
+          if (gk.position.distanceTo(ball.position) < 1.35) {
+            ownerTeam = null; ownerPlayer = null; possessionCooldown = 0.25;
+            ballVel.z = (gk === awayGK ? 15 : -15); ballVel.x += (Math.random() - 0.5) * 12;
+          }
+        });
+
+        if (!ownerTeam) {
+          ball.position.x += ballVel.x * dt; ball.position.z += ballVel.z * dt;
+          ballVel.multiplyScalar(Math.exp(-2.45 * dt));
+        }
+
+        homePlayers.forEach(p => updatePlayerAnimation(p, dt));
+        awayPlayers.forEach(p => updatePlayerAnimation(p, dt));
+        updatePlayerAnimation(homeGK, dt); updatePlayerAnimation(awayGK, dt);
+
+        if (ball.position.x > 15.4) { ball.position.x = 15.4; ballVel.x *= -0.75; }
+        if (ball.position.x < -15.4) { ball.position.x = -15.4; ballVel.x *= -0.75; }
+
+        if (ball.position.z < -22.8) {
+          if (Math.abs(ball.position.x) < 3.9) { homeScore++; updateScoreboard(); showGoalBanner(); }
+          else { ball.position.z = -22.7; ballVel.z *= -0.7; }
+        }
+        if (ball.position.z > 22.8) {
+          if (Math.abs(ball.position.x) < 3.9) { awayScore++; updateScoreboard(); showGoalBanner(); }
+          else { ball.position.z = 22.7; ballVel.z *= -0.7; }
+        }
+      }
+
+      const active = getActivePlayer();
+      const focusX = ball.position.x * 0.65 + active.position.x * 0.35;
+      const focusZ = ball.position.z * 0.65 + active.position.z * 0.35;
+
+      let targetCamX = focusX * 0.6, targetCamY = 16.5, targetCamZ = focusZ * 0.55 + 21;
+      if (camMode === 1) { targetCamX = focusX * 0.35; targetCamY = 23; targetCamZ = focusZ * 0.3 + 25; }
+      else if (camMode === 2) { targetCamX = focusX * 0.8; targetCamY = 11.5; targetCamZ = focusZ * 0.75 + 14.5; }
+
+      const camLerpXZ = 1 - Math.exp(-6.2 * dt);
+      const camLerpY = 1 - Math.exp(-4.9 * dt);
+      camera.position.x += (targetCamX - camera.position.x) * camLerpXZ;
+      camera.position.y += (targetCamY - camera.position.y) * camLerpY;
+      camera.position.z += (targetCamZ - camera.position.z) * camLerpXZ;
+      camera.lookAt(focusX * 0.7, 0.5, focusZ * 0.7 - 2);
+
+      renderer.render(scene, camera);
+    }
+
+    function exitMatch() { disposeMatchResources(); goTo('menu-screen'); }
+
+    window.addEventListener('resize', () => {
+      if (camera && renderer) {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        const dpr = lowGfx ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.15);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+    });
+  </script>
+</body>
+</html>
+
